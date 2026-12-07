@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Só este e-mail, depois de confirmado pelo link enviado, vê o painel e os dados de todos.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'matheusgazola@hotmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function isMe(uid) { return request.auth != null && request.auth.uid == uid; }
+    function ativo(uid) {
+      let a = get(/databases/$(database)/documents/alunos/$(uid)).data;
+      return a.status == 'aprovado' && a.fim > request.time;
+    }
+
+    match /alunos/{uid} {
+      // o aluno lê só o próprio cadastro; o profissional lê todos
+      allow read: if isAdmin() || isMe(uid);
+      // o aluno cria o próprio cadastro, sempre como pendente e com o termo aceito
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['nome','email','telefone','status','criadoEm','consentimento'])
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.consentimento.aceito == true;
+      // o aluno só muda nome e telefone; aprovação e validade só o profissional
+      allow update: if isAdmin()
+        || (isMe(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome','telefone']));
+      allow delete: if isAdmin();
+
+      match /dias/{dia} {
+        allow read: if isAdmin() || isMe(uid);
+        // o aluno só grava enquanto o acesso estiver aprovado e dentro da validade
+        allow create, update: if isMe(uid) && ativo(uid);
+        allow delete: if isAdmin() || (isMe(uid) && ativo(uid));
+      }
+    }
+  }
+}
