@@ -67,6 +67,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .set .x{width:36px;font-size:18px}
 .last{font-size:13px;color:var(--mut);font-style:italic;margin:2px 0 6px 36px}
 .addset{color:var(--acc);font-weight:600;padding:0 8px}
+.addserie{width:100%;margin:8px 0 4px;border:2px dashed var(--acc);color:var(--acc);font-weight:700;font-size:16px;min-height:48px}
+.lasth{font-size:13px;color:var(--mut);margin:-4px 0 8px}
+.lastr{font-size:13px;color:var(--mut);font-style:italic;margin:-2px 0 8px 36px}
+.sheet.tall{max-height:88vh;overflow:auto}
+.q{width:100%;height:50px;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:0 14px;font-size:17px}
+.pick{display:block;width:100%;text-align:left;padding:0 14px;border-bottom:1px solid var(--line);border-radius:0}
+.pick.new{background:var(--acc);color:#fff;border-radius:12px;font-weight:600;margin-top:10px;border:0}
+.set input::placeholder{color:var(--mut);opacity:.55}
 .ex textarea{width:100%;min-height:44px;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:10px 12px;font-size:16px;resize:vertical;margin-top:6px}
 .exfoot{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);margin-top:4px}
 .empty{border:2px dashed var(--line);border-radius:18px;padding:28px 18px;text-align:center;color:var(--mut);margin-bottom:14px}
@@ -255,22 +263,34 @@ ${list.length?list.map((e,i)=>rEx(e,i)).join(''):`<div class="empty">Nenhum exer
 <p class="small mut" style="text-align:center">Carga da série = repetições × peso. Carga do exercício = soma das séries.</p>
 </div><button class="fab" data-act="timer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>Descanso</button>`;
 }
-function lastTxt(name){const l=lastOf(DIAS,name,V.day);return l?`Última vez (${fd(l.k)}): `+l.e.sets.map(s=>s.r+'×'+s.kg).join(', ')+' kg':''}
+function lastTxt(name){const l=lastOf(DIAS,name,V.day);return l?`Última vez: ${fd(l.k)}`:''}
 function rEx(e,i){
+  const l=lastOf(DIAS,e.ex,V.day),ls=l?l.e.sets:[];
   return`<article class="ex"><div class="nm"><input list="exlist" data-e="${i}" data-f="ex" value="${esc(e.ex)}" placeholder="Nome do exercício" aria-label="Nome do exercício" autocomplete="off"><button class="x" data-act="delEx" data-e="${i}" aria-label="Remover exercício">×</button></div>
+${l?`<p class="lasth" id="l${i}">Última vez que você fez: <b>${fd(l.k)}</b></p>`:`<p class="lasth" id="l${i}">Primeira vez registrando este exercício.</p>`}
 <div class="set h"><span>Série</span><span>Reps</span><span>Peso (kg)</span><span style="text-align:right">Carga</span><span></span></div>
-${e.sets.map((s,j)=>`<div class="set"><span class="n">${j+1}</span><input inputmode="numeric" data-e="${i}" data-i="${j}" data-f="r" value="${esc(s.r)}" aria-label="Repetições da série ${j+1}"><input inputmode="decimal" data-e="${i}" data-i="${j}" data-f="kg" value="${esc(s.kg)}" aria-label="Peso da série ${j+1} em kg"><span class="c" id="c${i}-${j}">${fmt(num(s.r)*num(s.kg))}</span><button class="x" data-act="delSet" data-e="${i}" data-i="${j}" aria-label="Remover série ${j+1}">−</button></div>`).join('')}
-<p class="last" id="l${i}">${esc(lastTxt(e.ex))}</p>
-<div class="exfoot"><button class="addset" data-act="addSet" data-e="${i}">+ Série</button><span>Carga do exercício <b id="ev${i}">${fmt(volEx(e))}</b></span></div>
+${e.sets.map((s,j)=>{const p=ls[j]||{};return`<div class="set"><span class="n">${j+1}</span><input inputmode="numeric" data-e="${i}" data-i="${j}" data-f="r" value="${esc(s.r)}" placeholder="${esc(p.r||'')}" aria-label="Repetições da série ${j+1}"><input inputmode="decimal" data-e="${i}" data-i="${j}" data-f="kg" value="${esc(s.kg)}" placeholder="${esc(p.kg||'')}" aria-label="Peso da série ${j+1} em kg"><span class="c" id="c${i}-${j}">${fmt(num(s.r)*num(s.kg))}</span><button class="x" data-act="delSet" data-e="${i}" data-i="${j}" aria-label="Remover série ${j+1}">−</button></div>
+${p.r||p.kg?`<p class="lastr">Última vez: ${esc(p.r||'?')} reps × ${esc(p.kg||'?')} kg = ${fmt(num(p.r)*num(p.kg))}</p>`:''}`}).join('')}
+${ls.length>e.sets.length?`<p class="lastr">Da última vez você fez ${ls.length} séries.</p>`:''}
+<button class="addserie" data-act="addSet" data-e="${i}">+ Adicionar série</button>
+<div class="exfoot"><span>${l?`Última vez: ${fmt(volEx(l.e))}`:''}</span><span>Carga do exercício <b id="ev${i}">${fmt(volEx(e))}</b></span></div>
 <textarea data-e="${i}" data-f="note" placeholder="Comentários (dor, cansaço, técnica…)" aria-label="Comentários">${esc(e.note)}</textarea></article>`;
 }
+/* escolher exercício: histórico do aluno + lista comum + novo */
+const ownNames=()=>{const m=new Map();Object.keys(DIAS).sort().reverse().forEach(k=>DIAS[k].forEach(e=>{const n=String(e.ex||'').trim();if(n&&!m.has(keyOf(n)))m.set(keyOf(n),n)}));return[...m.values()]};
+function exList(q){const k=keyOf(q),own=ownNames(),ok=new Set(own.map(keyOf)),lib=LIB.filter(n=>!ok.has(keyOf(n)));
+  const f=l=>l.filter(n=>!k||keyOf(n).includes(k));const o=f(own),c=f(lib),exact=[...own,...LIB].some(n=>keyOf(n)===k);
+  return`${q.trim()&&!exact?`<button class="pick new" data-act="pickEx" data-n="${esc(q.trim())}">+ Adicionar “${esc(q.trim())}” como exercício novo</button>`:''}
+${o.length?`<p class="small mut" style="margin:12px 0 4px">Exercícios que você já fez</p>${o.map(n=>`<button class="pick" data-act="pickEx" data-n="${esc(n)}">${esc(n)}</button>`).join('')}`:''}
+${c.length?`<p class="small mut" style="margin:12px 0 4px">Outros exercícios</p>${c.map(n=>`<button class="pick" data-act="pickEx" data-n="${esc(n)}">${esc(n)}</button>`).join('')}`:''}
+${!q.trim()?'':(!o.length&&!c.length?'<p class="small mut">Nenhum exercício com esse nome na lista. Use o botão acima para adicionar.</p>':'')}`}
 /* salvar: uma escrita por vez por dia, agrupando digitação */
-const timers={},chain={};
-function saveDay(k,now){clearTimeout(timers[k]);timers[k]=setTimeout(()=>{
+const timers={},chain={},busy={};
+function saveDay(k,now){clearTimeout(timers[k]);busy[k]=true;timers[k]=setTimeout(()=>{timers[k]=null;
   const list=(DIAS[k]||[]).map(e=>({ex:String(e.ex||''),sets:e.sets.map(s=>({r:String(s.r||''),kg:String(s.kg||'')})),note:String(e.note||'')}));
   const ref=doc(db,'alunos',U.uid,'dias',k);
   chain[k]=(chain[k]||Promise.resolve()).then(()=>list.length?setDoc(ref,{ex:list,atualizadoEm:serverTimestamp()}):deleteDoc(ref))
-    .then(()=>flash('Salvo'),e=>flash(e.code==='permission-denied'?'Seu acesso não permite salvar. Fale com o profissional.':'Não salvou. Verifique a internet.',true));
+    .then(()=>{if(!timers[k])busy[k]=false;flash('Salvo')},e=>{if(!timers[k])busy[k]=false;flash(e.code==='permission-denied'?'Seu acesso não permite salvar. Fale com o profissional.':'Não salvou. Verifique a internet.',true)});
   flash('Salvando…');
 },now?0:700)}
 let svT=null;
@@ -319,7 +339,8 @@ function draw(){const s=document.getElementById('ch');if(!s)return;const W=s.cli
     const lab=d.v&&!skip?(sm?(d.v/1000).toFixed(1).replace('.',',')+'k':fmt(d.v)):'';
     return`<rect x="${x}" y="${y}" width="${bw*.66}" height="${Math.max(h,0)}" rx="4" class="${d.cur?'cur':''}"/><text x="${cx}" y="${y-6}" text-anchor="middle" class="v">${lab}</text><text x="${cx}" y="${H-7}" text-anchor="middle">${skip?'':d.lab}</text>`}).join('')}
 
-function rOv(){const t=V.tm;return`<div class="ov" data-act="close"><div class="sheet" data-stop="1"><h2>Descanso</h2>
+function rOv(){if(V.ov==='addex')return`<div class="ov" data-act="close"><div class="sheet tall" data-stop="1"><h2>Adicionar exercício</h2><p class="small mut" style="margin:4px 0 10px">Escolha da lista ou digite o nome de um exercício que não está nela.</p><input id="qx" class="q" placeholder="Buscar ou digitar o nome" autocomplete="off" aria-label="Nome do exercício"><div id="exl" class="exl">${exList('')}</div><button class="btn ghost add" style="margin-top:12px" data-act="close">Cancelar</button></div></div>`;
+  const t=V.tm;return`<div class="ov" data-act="close"><div class="sheet" data-stop="1"><h2>Descanso</h2>
 <div class="timer" id="tmr">${t?Math.floor(t.left/60)+':'+pad(t.left%60):'0:00'}</div>
 <div class="chips" style="justify-content:center">${[45,60,90,120,180].map(n=>`<button data-act="tm" data-n="${n}" class="${t&&t.total===n?'on':''}">${n<60?n+' s':(n/60).toString().replace('.',',')+' min'}</button>`).join('')}</div>
 <button class="btn add" style="margin-top:16px" data-act="close">Fechar</button></div></div>`}
@@ -330,7 +351,7 @@ function startAluno(){
   unsubs.push(onSnapshot(doc(db,'alunos',U.uid),s=>{ME=s.exists()?s.data():null;
     V.screen=!ME?'cadastro':ME.status==='pendente'?'pendente':ativo(ME)?'aluno':'bloqueado';
     if(V.screen==='aluno'&&!unsubs.dias){unsubs.dias=1;unsubs.push(onSnapshot(collection(db,'alunos',U.uid,'dias'),q=>{
-      q.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites)return;if(c.type==='removed')delete DIAS[c.doc.id];else DIAS[c.doc.id]=structuredClone(c.doc.data().ex||[])});
+      q.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites||busy[c.doc.id])return;if(c.type==='removed')delete DIAS[c.doc.id];else DIAS[c.doc.id]=structuredClone(c.doc.data().ex||[])});
       if(!document.activeElement||!document.activeElement.dataset.f)render()},e=>console.warn(e)))}
     render()},e=>{V.screen='bloqueado';render()}));
 }
@@ -358,8 +379,7 @@ el.addEventListener('submit',async ev=>{ev.preventDefault();const id=ev.target.i
     catch(x){V.err='Não foi possível enviar. Tente de novo.';render()}}
 });
 el.addEventListener('click',async ev=>{
-  if(ev.target.closest('[data-stop]')&&!ev.target.closest('[data-act]'))return;
-  const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,e=+b.dataset.e,i=+b.dataset.i;
+  const b=ev.target.closest('[data-act]'),stp=ev.target.closest('[data-stop]');if(!b||(stp&&!stp.contains(b)))return;const a=b.dataset.act,e=+b.dataset.e,i=+b.dataset.i;
   const list=()=>DIAS[V.day]||(DIAS[V.day]=[]);
   const sa=()=>ALUNOS.find(x=>x.id===V.sel);
   if(a==='mode'){V.mode=b.dataset.m;V.err=''}
@@ -371,7 +391,9 @@ el.addEventListener('click',async ev=>{
   else if(a==='verre'){try{await sendEmailVerification(U);V.err='E-mail reenviado.'}catch(x){V.err='Espere alguns minutos antes de reenviar.'}}
   else if(a==='day')V.day=b.dataset.d;
   else if(a==='wk')V.day=ymd(add(parse(V.day),+b.dataset.n));
-  else if(a==='addEx'){list().push({ex:'',sets:[{r:'',kg:''}],note:''});render();const ins=el.querySelectorAll('.nm input');ins[ins.length-1]?.focus();return}
+  else if(a==='addEx'){V.ov='addex';render();setTimeout(()=>document.getElementById('qx')?.focus(),50);return}
+  else if(a==='pickEx'){const n=b.dataset.n,l=lastOf(DIAS,n,V.day),c=l?l.e.sets.length:3;list().push({ex:n,sets:Array.from({length:c},()=>({r:'',kg:''})),note:''});V.ov=null;saveDay(V.day,1);render();
+    const cards=el.querySelectorAll('.ex');cards[cards.length-1]?.scrollIntoView({block:'start',behavior:'smooth'});return}
   else if(a==='delEx'){list().splice(e,1);saveDay(V.day,1)}
   else if(a==='addSet'){const s=list()[e].sets,l=s[s.length-1]||{};s.push({r:l.r||'',kg:l.kg||''});saveDay(V.day)}
   else if(a==='delSet'){list()[e].sets.splice(i,1);saveDay(V.day,1)}
@@ -390,14 +412,15 @@ el.addEventListener('click',async ev=>{
   render();
 });
 el.addEventListener('input',ev=>{
-  const t=ev.target,f=t.dataset.f;if(!f||V.screen!=='aluno')return;const e=+t.dataset.e,ex=(DIAS[V.day]||[])[e];if(!ex)return;
+  const t=ev.target,f=t.dataset.f;if(t.id==='qx'){document.getElementById('exl').innerHTML=exList(t.value);return}
+  if(!f||V.screen!=='aluno')return;const e=+t.dataset.e,ex=(DIAS[V.day]||[])[e];if(!ex)return;
   if(f==='ex'||f==='note')ex[f]=t.value;else{t.value=t.value.replace(/[^\d.,]/g,'');ex.sets[+t.dataset.i][f]=t.value;
     const c=document.getElementById('c'+e+'-'+t.dataset.i),st=ex.sets[+t.dataset.i];if(c)c.textContent=fmt(num(st.r)*num(st.kg))}
   const v=document.getElementById('ev'+e);if(v)v.textContent=fmt(volEx(ex));
   saveDay(V.day);
 });
-el.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.f!=='ex')return;const l=document.getElementById('l'+t.dataset.e);if(l)l.textContent=lastTxt(t.value)});
-el.addEventListener('focusin',ev=>{if(ev.target.dataset.f!=='ex')return;const own=[...new Set(Object.values(DIAS).flat().map(e=>String(e.ex||'').trim()).filter(Boolean))];
+el.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.f!=='ex')return;const l=document.getElementById('l'+t.dataset.e);if(l)l.textContent=lastTxt(t.value)||'Primeira vez registrando este exercício.'});
+el.addEventListener('focusin',ev=>{if(ev.target.dataset.f!=='ex')return;const own=ownNames();
   document.getElementById('exlist').innerHTML=[...new Set([...own,...LIB])].map(n=>`<option value="${esc(n)}">`).join('')});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
