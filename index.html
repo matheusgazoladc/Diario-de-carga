@@ -257,6 +257,8 @@ function rAluno(){
 <div class="mon"><button class="arr" data-act="wk" data-n="-7" aria-label="Semana anterior">‹</button><b>${MESL[mid.getMonth()]} ${mid.getFullYear()}</b><button class="arr" data-act="wk" data-n="7" aria-label="Próxima semana">›</button></div>
 <div class="week">${wk.map(d=>{const dt=parse(d);return`<button data-act="day" data-d="${d}" class="${d===V.day?'on':''} ${d===T?'today':''}"><span>${DOW[dt.getDay()]}</span><b>${dt.getDate()}</b>${volDay(DIAS[d])>0?'<em></em>':''}</button>`}).join('')}</div>
 <div class="dayhead"><div><h1>${DOWL[parse(V.day).getDay()]}</h1><div class="mut">${parse(V.day).getDate()} de ${MESL[parse(V.day).getMonth()]}${V.day===T?' · hoje':''}</div></div></div>
+<div class="chips" style="margin:-4px 0 16px">${(()=>{const pw=ymd(add(parse(V.day),-7)),has=volDay(DIAS[pw])>0;return`<button data-act="day" data-d="${pw}">‹ Mesmo dia da semana passada${has?' ●':''}</button>`})()}${V.day!==T?`<button data-act="day" data-d="${T}">Voltar para hoje</button>`:''}</div>
+${V.day<T&&(DIAS[V.day]||[]).length?'<p class="small mut" style="margin:-8px 0 12px">Você está vendo um treino anterior. Pode consultar e corrigir se precisar.</p>':''}
 ${list.length?list.map((e,i)=>rEx(e,i)).join(''):`<div class="empty">Nenhum exercício anotado neste dia.<br>Toque em <b>Adicionar exercício</b> e digite o nome do que você fez.</div>`}
 <button class="btn acc add" data-act="addEx">+ Adicionar exercício</button>
 <div class="saved" id="sv"></div>
